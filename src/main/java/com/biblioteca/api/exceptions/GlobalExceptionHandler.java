@@ -2,6 +2,7 @@ package com.biblioteca.api.exceptions;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -24,26 +25,29 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    @Value("${api.erros.base-url:https://api.biblioteca.com/erros}")
+    private String baseErroUrl;
+
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ProblemDetail handleResourceNotFound(ResourceNotFoundException ex){
+    public ProblemDetail handleResourceNotFound(ResourceNotFoundException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.NOT_FOUND,
                 ex.getMessage()
         );
         problemDetail.setTitle("Recurso Não Encontrado");
-        problemDetail.setType(URI.create("https://api.biblioteca.com/erros/nao-encontrado"));
+        problemDetail.setType(criarTipoErro("/nao-encontrado"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
     }
 
     @ExceptionHandler(IllegalStateException.class)
-    public ProblemDetail handleIllegalState(IllegalStateException ex){
+    public ProblemDetail handleIllegalState(IllegalStateException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT,
                 ex.getMessage()
         );
-        problemDetail.setTitle("Conflito de Regra de Necócio");
-        problemDetail.setType(URI.create("https://api.biblioteca.com/erros/conflito-negocio"));
+        problemDetail.setTitle("Conflito de Regra de Negócio");
+        problemDetail.setType(criarTipoErro("/conflito-negocio"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
     }
@@ -55,19 +59,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Parâmetro '" + ex.getName() + "' recebeu um valor inválido: " + ex.getValue()
         );
         problemDetail.setTitle("Parâmetro inválido");
-        problemDetail.setType(URI.create("https://api.biblioteca.com/erros/parametro-invalido"));
+        problemDetail.setType(criarTipoErro("/parametro-invalido"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
     }
 
     @ExceptionHandler(Exception.class)
-    public ProblemDetail handleException(Exception ex){
+    public ProblemDetail handleException(Exception ex) {
         log.error("Erro inesperado", ex);
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Ocorreu um erro inesperado. Tente novamente mais tarde."
         );
         problemDetail.setTitle("Erro interno do servidor");
+        problemDetail.setType(criarTipoErro("/erro-interno"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
     }
@@ -77,22 +82,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             MethodArgumentNotValidException ex,
             @NonNull HttpHeaders headers,
             @NonNull HttpStatusCode status,
-            @NonNull WebRequest request){
+            @NonNull WebRequest request) {
         Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
-        .collect(Collectors.toMap(
-                FieldError::getField,
-                error -> {
-                    String msg = error.getDefaultMessage();
-                    return (msg != null && !msg.isBlank()) ? msg : "inválido";
-                },
-                (primeira, segunda) -> primeira));
+                .collect(Collectors.toMap(
+                        FieldError::getField,
+                        error -> {
+                            String msg = error.getDefaultMessage();
+                            return (msg != null && !msg.isBlank()) ? msg : "inválido";
+                        },
+                        (primeira, segunda) -> primeira));
+
         ProblemDetail problem = ex.getBody();
         problem.setTitle("Erro de validação");
         problem.setDetail("Um ou mais campos estão inválidos");
-        problem.setType(URI.create("https://api.biblioteca.com/erros/validacao"));
+        problem.setType(criarTipoErro("/validacao"));
         problem.setProperty("timestamp", Instant.now());
         problem.setProperty("erros", errors);
 
         return ResponseEntity.badRequest().body(problem);
+    }
+
+    private URI criarTipoErro(String caminho) {
+        return URI.create(baseErroUrl + caminho);
     }
 }

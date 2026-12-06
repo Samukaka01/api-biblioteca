@@ -14,8 +14,11 @@ import java.util.concurrent.atomic.AtomicLong;
 @Repository
 public class EmprestimoRepositoryEmMemoria implements EmprestimoRepository {
 
+    private static final long SEQUENCIA_INICIAL = 0L;
+    private static final long NENHUM_EMPRESTIMO = 0L;
+
     private final Map<Long, EmprestimoModel> armazenamento = new ConcurrentHashMap<>();
-    private final AtomicLong sequenciaId = new AtomicLong(0);
+    private final AtomicLong sequenciaId = new AtomicLong(SEQUENCIA_INICIAL);
 
     @Override
     public List<EmprestimoModel> findAll() {
@@ -30,34 +33,37 @@ public class EmprestimoRepositoryEmMemoria implements EmprestimoRepository {
     @Override
     public long contarAtivosPorLivroId(Long livroId) {
         return armazenamento.values().stream()
-                .filter(emprestimo -> emprestimo.getLivroId().equals(livroId)
-                        && emprestimo.getStatus() == StatusEmprestimo.ATIVO).count();
+                .filter(emprestimo -> livroId != null
+                        && livroId.equals(emprestimo.getLivroId())
+                        && StatusEmprestimo.ATIVO.equals(emprestimo.getStatus()))
+                .count();
     }
 
     @Override
     public long contarAtivosPorLeitorId(Long leitorId) {
         return armazenamento.values().stream()
-                .filter(e -> e.getLeitorId().equals(leitorId) && e.getStatus() == StatusEmprestimo.ATIVO)
+                .filter(emprestimo -> leitorId != null
+                        && leitorId.equals(emprestimo.getLeitorId())
+                        && StatusEmprestimo.ATIVO.equals(emprestimo.getStatus()))
                 .count();
     }
 
     @Override
     public boolean existeEmprestimoAtivoPorLivroId(Long livroId) {
-        return contarAtivosPorLivroId(livroId) > 0;
+        return contarAtivosPorLivroId(livroId) > NENHUM_EMPRESTIMO;
     }
 
     @Override
     public boolean existeEmprestimoAtivoPorLeitorId(Long leitorId) {
-        return contarAtivosPorLeitorId(leitorId) > 0;
+        return contarAtivosPorLeitorId(leitorId) > NENHUM_EMPRESTIMO;
     }
 
     @Override
-    public EmprestimoModel save(EmprestimoModel emprestimo){
-        if(emprestimo.getId() == null){
+    public EmprestimoModel save(EmprestimoModel emprestimo) {
+        if (emprestimo.getId() == null) {
             emprestimo.setId(sequenciaId.incrementAndGet());
         }
         armazenamento.put(emprestimo.getId(), emprestimo);
         return emprestimo;
     }
-
 }

@@ -12,3 +12,7 @@ biblioteca:
       limite-emprestimos: 5
       prazo-dias: 14
       multa-diaria: 0.50
+
+api :
+  erros:
+    base-url: ${API_ERROS_BASE_URL:https://api.biblioteca.com/erros}

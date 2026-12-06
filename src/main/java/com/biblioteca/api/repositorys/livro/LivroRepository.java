@@ -1,20 +1,20 @@
 package com.biblioteca.api.repositorys.livro;
 
 import com.biblioteca.api.models.livro.LivroModel;
-import java.util.List;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
 import java.util.Optional;
 
-public interface LivroRepository {
-    List<LivroModel> findAll();
+public interface LivroRepository extends JpaRepository<LivroModel, Long>, JpaSpecificationExecutor<LivroModel> {
 
-    Optional<LivroModel> findById(Long id);
-
-    Optional<LivroModel> findByIsbn(String isbn);
-
-    boolean existsById(Long id);
     boolean existsByIsbn(String isbn);
+
     boolean existsByIsbnAndIdNot(String isbn, Long id);
 
-    LivroModel save(LivroModel livroModel);
-    void deleteById(Long id);
+    boolean existsByCategoriaId(Long categoriaId);
+
+    @EntityGraph(attributePaths = {"categoria", "autores"})
+    Optional<LivroModel> findComDetalhesById(Long id);
 }

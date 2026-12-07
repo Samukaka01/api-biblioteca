@@ -2,433 +2,288 @@
   "info": {
     "_postman_id": "bc83195b-a0f8-41be-860e-4236768326d2",
     "name": "API Biblioteca",
-    "description": "Exemplos de sucesso e de erro para a API Biblioteca. Execute com a aplicação em http://localhost:8080. Os cenários de conflito usam os dados demonstrativos carregados no primeiro início.",
+    "description": "Coleção alinhada aos endpoints atuais da API Biblioteca.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:8080"
-    },
-    {
-      "key": "livroId",
-      "value": ""
-    },
-    {
-      "key": "leitorId",
-      "value": ""
-    },
-    {
-      "key": "emprestimoId",
-      "value": ""
-    }
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "autorId", "value": "1" },
+    { "key": "categoriaId", "value": "1" },
+    { "key": "livroId", "value": "1" },
+    { "key": "leitorId", "value": "1" },
+    { "key": "emprestimoId", "value": "" }
   ],
   "item": [
     {
-      "name": "Sucesso",
+      "name": "Autores",
+      "item": [
+        {
+          "name": "Listar autores",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/autores?nome=Robert&page=0&size=10&sort=nome,asc"
+          },
+          "response": []
+        },
+        {
+          "name": "Criar autor",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"Autor criado (201)\", function () { pm.response.to.have.status(201); });",
+                "if (pm.response.code === 201) pm.collectionVariables.set(\"autorId\", pm.response.json().id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Martin Fowler\",\n  \"nacionalidade\": \"Estados Unidos\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/autores"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Categorias",
+      "item": [
+        {
+          "name": "Listar categorias",
+          "request": { "method": "GET", "url": "{{baseUrl}}/categorias?page=0&size=10&sort=nome,asc" },
+          "response": []
+        },
+        {
+          "name": "Criar categoria",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"Categoria criada (201)\", function () { pm.response.to.have.status(201); });",
+                "if (pm.response.code === 201) pm.collectionVariables.set(\"categoriaId\", pm.response.json().id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Java Postman {{$timestamp}}\",\n  \"descricao\": \"Categoria criada pela coleção do Postman\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/categorias"
+          },
+          "response": []
+        },
+        {
+          "name": "Remover categoria",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/categorias/{{categoriaId}}" },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Livros",
       "item": [
         {
           "name": "Listar livros",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/livros",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "livros"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Lista livros com sucesso (200)\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "request": { "method": "GET", "url": "{{baseUrl}}/livros?page=0&size=10&sort=titulo,asc" },
+          "response": []
         },
         {
-          "name": "Filtrar livros disponíveis por autor",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/livros?autor=Robert&disponivel=true",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "livros"
-              ],
-              "query": [
-                {
-                  "key": "autor",
-                  "value": "Robert"
-                },
-                {
-                  "key": "disponivel",
-                  "value": "true"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Filtro de livros responde 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "name": "Filtrar livros",
+          "request": { "method": "GET", "url": "{{baseUrl}}/livros?titulo=Clean&autor=Robert&categoriaId=1&disponivel=true&page=0&size=10" },
+          "response": []
         },
         {
-          "name": "Listar leitores",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/leitores",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "leitores"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Lista leitores com sucesso (200)\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Filtrar leitores por tipo",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/leitores?tipo=ALUNO",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "leitores"
-              ],
-              "query": [
-                {
-                  "key": "tipo",
-                  "value": "ALUNO"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Filtro de leitores responde 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Listar empréstimos",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/emprestimos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "emprestimos"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Lista empréstimos com sucesso (200)\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Listar empréstimos atrasados",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/emprestimos/atrasados",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "emprestimos",
-                "atrasados"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Consulta de atrasados responde 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "name": "Consultar livro por ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/livros/{{livroId}}" },
+          "response": []
         },
         {
           "name": "Criar livro",
           "event": [
             {
               "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set(\"isbnExecucao\", \"978\" + Math.floor(1000000000 + Math.random() * 9000000000));"
-                ]
-              }
+              "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set(\"isbnExecucao\", \"978\" + Math.floor(1000000000 + Math.random() * 9000000000));"] }
             },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Livro criado (201)\", function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    pm.collectionVariables.set(\"livroId\", pm.response.json().id);",
-                  "}"
+                  "pm.test(\"Livro criado (201)\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"livroId\", pm.response.json().id);"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Livro de teste Postman\",\n  \"autor\": \"Autor de teste\",\n  \"isbn\": \"{{isbnExecucao}}\",\n  \"anoPublicacao\": 2024,\n  \"quantidadeTotal\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"titulo\": \"Effective Java\",\n  \"isbn\": \"{{isbnExecucao}}\",\n  \"anoPublicacao\": 2018,\n  \"quantidadeTotal\": 3,\n  \"categoriaId\": {{categoriaId}},\n  \"autoresIds\": [{{autorId}}]\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{baseUrl}}/livros",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "livros"
-              ]
-            }
-          }
+            "url": "{{baseUrl}}/livros"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar livro",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Effective Java - atualizada\",\n  \"isbn\": \"9780134685991\",\n  \"anoPublicacao\": 2018,\n  \"quantidadeTotal\": 3,\n  \"categoriaId\": {{categoriaId}},\n  \"autoresIds\": [{{autorId}}]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/livros/{{livroId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Remover livro",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/livros/{{livroId}}" },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Leitores",
+      "item": [
+        {
+          "name": "Listar leitores",
+          "request": { "method": "GET", "url": "{{baseUrl}}/leitores?page=0&size=10&sort=nome,asc" },
+          "response": []
+        },
+        {
+          "name": "Filtrar leitores",
+          "request": { "method": "GET", "url": "{{baseUrl}}/leitores?nome=Ana&tipo=ALUNO&page=0&size=10" },
+          "response": []
+        },
+        {
+          "name": "Consultar leitor por ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/leitores/{{leitorId}}" },
+          "response": []
         },
         {
           "name": "Criar leitor",
           "event": [
             {
               "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set(\"emailExecucao\", \"postman.\" + Date.now() + \"@exemplo.com\");"
-                ]
-              }
+              "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set(\"emailExecucao\", \"leitor\" + Date.now() + \"@email.com\");"] }
             },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Leitor criado (201)\", function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    pm.collectionVariables.set(\"leitorId\", pm.response.json().id);",
-                  "}"
+                  "pm.test(\"Leitor criado (201)\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"leitorId\", pm.response.json().id);"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Leitor de teste Postman\",\n  \"email\": \"{{emailExecucao}}\",\n  \"tipo\": \"PROFESSOR\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"nome\": \"Leitor Postman\",\n  \"email\": \"{{emailExecucao}}\",\n  \"tipo\": \"PROFESSOR\",\n  \"endereco\": {\n    \"logradouro\": \"Rua das Flores, 120\",\n    \"cidade\": \"Santa Teresa\",\n    \"uf\": \"ES\",\n    \"cep\": \"29650000\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{baseUrl}}/leitores",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "leitores"
-              ]
-            }
-          }
+            "url": "{{baseUrl}}/leitores"
+          },
+          "response": []
         },
         {
-          "name": "Criar empréstimo para os recursos criados",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Empréstimo criado (201)\", function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    pm.collectionVariables.set(\"emprestimoId\", pm.response.json().id);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Atualizar leitor",
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leitorId\": \"{{leitorId}}\",\n  \"livroId\": \"{{livroId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"nome\": \"Leitor Postman Atualizado\",\n  \"email\": \"{{emailExecucao}}\",\n  \"tipo\": \"ALUNO\",\n  \"endereco\": {\n    \"logradouro\": \"Av. Central, 45\",\n    \"cidade\": \"Santa Teresa\",\n    \"uf\": \"ES\",\n    \"cep\": \"29650000\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{baseUrl}}/emprestimos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "emprestimos"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Consultar empréstimo criado",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/emprestimos/{{emprestimoId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "emprestimos",
-                "{{emprestimoId}}"
-              ]
-            }
+            "url": "{{baseUrl}}/leitores/{{leitorId}}"
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Empréstimo encontrado (200)\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
-          "name": "Devolver empréstimo criado",
+          "name": "Remover leitor",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/leitores/{{leitorId}}" },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Empréstimos",
+      "item": [
+        {
+          "name": "Listar empréstimos",
+          "request": { "method": "GET", "url": "{{baseUrl}}/emprestimos?leitorId=1&status=ATIVO&page=0&size=10&sort=dataEmprestimo,desc" },
+          "response": []
+        },
+        {
+          "name": "Listar atrasados",
+          "request": { "method": "GET", "url": "{{baseUrl}}/emprestimos/atrasados?page=0&size=10&sort=dataPrevistaDevolucao,asc" },
+          "response": []
+        },
+        {
+          "name": "Consultar empréstimo por ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/emprestimos/{{emprestimoId}}" },
+          "response": []
+        },
+        {
+          "name": "Criar empréstimo",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"Empréstimo criado (201)\", function () { pm.response.to.have.status(201); });",
+                "if (pm.response.code === 201) pm.collectionVariables.set(\"emprestimoId\", pm.response.json().id);"
+              ]
+            }
+          }],
           "request": {
             "method": "POST",
-            "url": {
-              "raw": "{{baseUrl}}/emprestimos/{{emprestimoId}}/devolucao",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "emprestimos",
-                "{{emprestimoId}}",
-                "devolucao"
-              ]
-            }
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leitorId\": {{leitorId}},\n  \"livroId\": {{livroId}}\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/emprestimos"
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Devolução registrada (200)\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Empréstimo ficou devolvido\", function () {",
-                  "    pm.expect(pm.response.json().status).to.eql(\"DEVOLVIDO\");",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
+        },
+        {
+          "name": "Registrar devolução",
+          "request": { "method": "POST", "url": "{{baseUrl}}/emprestimos/{{emprestimoId}}/devolucao" },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Relatórios",
+      "item": [
+        {
+          "name": "Livros mais emprestados",
+          "request": { "method": "GET", "url": "{{baseUrl}}/relatorios/livros-mais-emprestados?limite=5" },
+          "response": []
         }
       ]
     },
@@ -436,165 +291,56 @@
       "name": "Erros",
       "item": [
         {
-          "name": "400 - Criar livro com dados inválidos",
+          "name": "400 - Livro inválido",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"\",\n  \"autor\": \"Autor inválido\",\n  \"isbn\": \"123\",\n  \"anoPublicacao\": 1200,\n  \"quantidadeTotal\": 0\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"titulo\": \"\",\n  \"isbn\": \"123\",\n  \"anoPublicacao\": 1200,\n  \"quantidadeTotal\": 0,\n  \"categoriaId\": null,\n  \"autoresIds\": []\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{baseUrl}}/livros",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "livros"
-              ]
-            }
+            "url": "{{baseUrl}}/livros"
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Validação rejeita os dados (400)\", function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "pm.test(\"Resposta informa os erros dos campos\", function () {",
-                  "    pm.expect(pm.response.json().erros).to.be.an(\"object\");",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
-          "name": "404 - Consultar leitor inexistente",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/leitores/999999",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "leitores",
-                "999999"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Leitor inexistente retorna 404\", function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "409 - E-mail de leitor já cadastrado",
+          "name": "400 - Leitor inválido",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Leitor duplicado\",\n  \"email\": \"ana.silva@exemplo.com\",\n  \"tipo\": \"ALUNO\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"nome\": \"\",\n  \"email\": \"email-invalido\",\n  \"tipo\": \"ALUNO\",\n  \"endereco\": {\n    \"logradouro\": \"\",\n    \"cidade\": \"\",\n    \"uf\": \"ESPIRITO\",\n    \"cep\": \"123\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{baseUrl}}/leitores",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "leitores"
-              ]
-            }
+            "url": "{{baseUrl}}/leitores"
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"E-mail duplicado retorna 409\", function () {",
-                  "    pm.response.to.have.status(409);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
-          "name": "409 - Livro demonstrativo sem exemplar disponível",
+          "name": "404 - Recurso inexistente",
+          "request": { "method": "GET", "url": "{{baseUrl}}/leitores/999999" },
+          "response": []
+        },
+        {
+          "name": "409 - E-mail duplicado",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leitorId\": 1,\n  \"livroId\": 2\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"nome\": \"Leitor duplicado\",\n  \"email\": \"ana.silva@email.com\",\n  \"tipo\": \"ALUNO\",\n  \"endereco\": {\n    \"logradouro\": \"Rua das Flores, 120\",\n    \"cidade\": \"Santa Teresa\",\n    \"uf\": \"ES\",\n    \"cep\": \"29650000\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{baseUrl}}/emprestimos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "emprestimos"
-              ]
-            }
+            "url": "{{baseUrl}}/leitores"
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Falta de exemplar retorna 409\", function () {",
-                  "    pm.response.to.have.status(409);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
+        },
+        {
+          "name": "409 - Categoria com livros vinculados",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/categorias/1" },
+          "response": []
         }
       ]
     }

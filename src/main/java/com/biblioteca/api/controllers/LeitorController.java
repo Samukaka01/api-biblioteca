@@ -4,16 +4,16 @@ import com.biblioteca.api.dto.requests.LeitorRequest;
 import com.biblioteca.api.dto.responses.LeitorResponse;
 import com.biblioteca.api.models.leitor.TipoLeitor;
 import com.biblioteca.api.services.LeitorService;
-
 import jakarta.validation.Valid;
-
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/leitores")
@@ -26,10 +26,11 @@ public class LeitorController {
     }
 
     @GetMapping
-    public List<LeitorResponse> listar(
+    public PagedModel<LeitorResponse> listar(
             @RequestParam(required = false) String nome,
-            @RequestParam(required = false) TipoLeitor tipo) {
-        return service.listar(nome, tipo);
+            @RequestParam(required = false) TipoLeitor tipo,
+            @PageableDefault(size = 10, sort = "nome") Pageable pageable) {
+        return new PagedModel<>(service.listar(nome, tipo, pageable));
     }
 
     @GetMapping("/{id}")
@@ -48,10 +49,10 @@ public class LeitorController {
     }
 
     @PutMapping("/{id}")
-    public LeitorResponse atualizar(
+    public ResponseEntity<LeitorResponse> atualizar(
             @PathVariable Long id,
             @Valid @RequestBody LeitorRequest request) {
-        return service.atualizar(id, request);
+        return ResponseEntity.ok(service.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")

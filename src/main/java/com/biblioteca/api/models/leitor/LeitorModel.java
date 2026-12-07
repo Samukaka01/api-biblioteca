@@ -40,6 +40,9 @@ public class LeitorModel {
     @Embedded
     private Endereco endereco;
 
+    @Column(length = 20)
+    private String telefone;
+
     @CreationTimestamp
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm;

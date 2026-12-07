@@ -45,11 +45,7 @@ public class EmprestimoService {
         this.clock = clock;
     }
 
-    public Page<EmprestimoResponse> listar(Long leitorId, Boolean ativos, Pageable pageable) {
-        StatusEmprestimo status = ativos == null
-                ? null
-                : (ativos ? StatusEmprestimo.ATIVO : StatusEmprestimo.DEVOLVIDO);
-
+    public Page<EmprestimoResponse> listar(Long leitorId, StatusEmprestimo status, Pageable pageable) {
         return emprestimoRepository.buscarComFiltros(leitorId, status, pageable)
                 .map(this::toResponse);
     }

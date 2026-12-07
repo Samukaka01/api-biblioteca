@@ -2,6 +2,7 @@ package com.biblioteca.api.controllers;
 
 import com.biblioteca.api.dto.requests.EmprestimoRequest;
 import com.biblioteca.api.dto.responses.EmprestimoResponse;
+import com.biblioteca.api.models.emprestimo.StatusEmprestimo;
 import com.biblioteca.api.services.emprestimo.EmprestimoService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
@@ -44,9 +45,9 @@ public class EmprestimoController {
     @GetMapping
     public PagedModel<EmprestimoResponse> listar(
             @RequestParam(required = false) Long leitorId,
-            @RequestParam(required = false) Boolean ativos,
+            @RequestParam(required = false) StatusEmprestimo status,
             @PageableDefault(size = 10, sort = "dataEmprestimo", direction = Sort.Direction.DESC) Pageable pageable) {
-        return new PagedModel<>(emprestimoService.listar(leitorId, ativos, pageable));
+        return new PagedModel<>(emprestimoService.listar(leitorId, status, pageable));
     }
 
     @GetMapping("/{id}")

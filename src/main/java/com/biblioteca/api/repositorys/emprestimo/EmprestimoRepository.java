@@ -1,5 +1,6 @@
 package com.biblioteca.api.repositorys.emprestimo;
 
+import com.biblioteca.api.dto.responses.LivroRankingResponse;
 import com.biblioteca.api.models.emprestimo.EmprestimoModel;
 import com.biblioteca.api.models.emprestimo.StatusEmprestimo;
 import org.springframework.data.domain.Page;
@@ -10,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface EmprestimoRepository extends JpaRepository<EmprestimoModel, Long> {
@@ -35,6 +37,17 @@ public interface EmprestimoRepository extends JpaRepository<EmprestimoModel, Lon
               and e.dataPrevistaDevolucao < :hoje
             """)
     Page<EmprestimoModel> buscarAtrasados(@Param("hoje") LocalDate hoje, Pageable pageable);
+
+    @Query("""
+            select new com.biblioteca.api.dto.responses.LivroRankingResponse(
+                l.id, l.titulo, count(e)
+            )
+            from EmprestimoModel e
+            join e.livro l
+            group by l.id, l.titulo
+            order by count(e) desc
+            """)
+    List<LivroRankingResponse> buscarMaisEmprestados(Pageable limite);
 
     long countByLeitorIdAndStatus(Long leitorId, StatusEmprestimo status);
 

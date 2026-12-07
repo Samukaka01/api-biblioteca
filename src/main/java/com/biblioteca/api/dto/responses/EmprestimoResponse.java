@@ -23,9 +23,9 @@ public record EmprestimoResponse(
     public static EmprestimoResponse de(EmprestimoModel model, LivroModel livro, LeitorModel leitor) {
         return new EmprestimoResponse(
                 model.getId(),
-                model.getLivroId(),
+                livro.getId(),
                 livro.getTitulo(),
-                model.getLeitorId(),
+                leitor.getId(),
                 leitor.getNome(),
                 model.getDataEmprestimo(),
                 model.getDataPrevistaDevolucao(),

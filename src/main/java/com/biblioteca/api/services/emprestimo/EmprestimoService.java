@@ -12,18 +12,19 @@ import com.biblioteca.api.repositorys.leitor.LeitorRepository;
 import com.biblioteca.api.repositorys.livro.LivroRepository;
 import com.biblioteca.api.services.emprestimo.strategy.PoliticaLeitorResolver;
 import com.biblioteca.api.services.emprestimo.strategy.PoliticaLeitorStrategy;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class EmprestimoService {
-
-    private static final long NENHUM_EXEMPLAR_DISPONIVEL = 0L;
 
     private final EmprestimoRepository emprestimoRepository;
     private final LeitorRepository leitorRepository;
@@ -44,12 +45,9 @@ public class EmprestimoService {
         this.clock = clock;
     }
 
-    public List<EmprestimoResponse> listar(Long leitorId, Boolean ativos) {
-        return emprestimoRepository.findAll().stream()
-                .filter(emprestimo -> correspondeAoLeitor(emprestimo, leitorId))
-                .filter(emprestimo -> correspondeAoStatusAtivo(emprestimo, ativos))
-                .map(this::toResponse)
-                .toList();
+    public Page<EmprestimoResponse> listar(Long leitorId, StatusEmprestimo status, Pageable pageable) {
+        return emprestimoRepository.buscarComFiltros(leitorId, status, pageable)
+                .map(this::toResponse);
     }
 
     public EmprestimoResponse buscarPorId(Long id) {
@@ -57,6 +55,7 @@ public class EmprestimoService {
         return toResponse(emprestimo);
     }
 
+    @Transactional
     public EmprestimoResponse realizarEmprestimo(EmprestimoRequest request) {
         LeitorModel leitor = buscarLeitorOuFalhar(request.leitorId());
         LivroModel livro = buscarLivroOuFalhar(request.livroId());
@@ -67,63 +66,53 @@ public class EmprestimoService {
         validarLeitorSemAtraso(leitor, hoje);
         validarLimiteEmprestimosLeitor(leitor, politica);
 
+        livro.setQuantidadeDisponivel(livro.getQuantidadeDisponivel() - 1);
+
         EmprestimoModel salvo = criarESalvarEmprestimo(leitor, livro, hoje, politica);
         return EmprestimoResponse.de(salvo, livro, leitor);
     }
 
+    @Transactional
     public EmprestimoResponse registrarDevolucao(Long id) {
         EmprestimoModel emprestimo = buscarEmprestimoOuFalhar(id);
         validarEmprestimoNaoDevolvido(emprestimo);
 
         LocalDate hoje = LocalDate.now(clock);
-        LeitorModel leitor = buscarLeitorOuFalhar(emprestimo.getLeitorId());
-        LivroModel livro = buscarLivroOuFalhar(emprestimo.getLivroId());
+        LeitorModel leitor = emprestimo.getLeitor();
+        LivroModel livro = emprestimo.getLivro();
 
         BigDecimal multa = calcularMulta(emprestimo, leitor, hoje);
-        EmprestimoModel salvo = finalizarDevolucao(emprestimo, hoje, multa);
+        emprestimo.setDataDevolucao(hoje);
+        emprestimo.setValorMulta(multa);
+        emprestimo.setStatus(StatusEmprestimo.DEVOLVIDO);
 
-        return EmprestimoResponse.de(salvo, livro, leitor);
+        livro.setQuantidadeDisponivel(livro.getQuantidadeDisponivel() + 1);
+
+        return EmprestimoResponse.de(emprestimo, livro, leitor);
     }
 
-    public List<EmprestimoResponse> listarAtrasados() {
+    public Page<EmprestimoResponse> listarAtrasados(Pageable pageable) {
         LocalDate hoje = LocalDate.now(clock);
-        return emprestimoRepository.findAll().stream()
-                .filter(emprestimo -> estaAtrasado(emprestimo, hoje))
-                .map(this::toResponse)
-                .toList();
-    }
-
-    private boolean correspondeAoLeitor(EmprestimoModel emprestimo, Long leitorId) {
-        return leitorId == null || leitorId.equals(emprestimo.getLeitorId());
-    }
-
-    private boolean correspondeAoStatusAtivo(EmprestimoModel emprestimo, Boolean ativos) {
-        if (ativos == null) {
-            return true;
-        }
-        StatusEmprestimo statusEsperado = ativos ? StatusEmprestimo.ATIVO : StatusEmprestimo.DEVOLVIDO;
-        return statusEsperado.equals(emprestimo.getStatus());
+        return emprestimoRepository.buscarAtrasados(hoje, pageable)
+                .map(this::toResponse);
     }
 
     private void validarDisponibilidadeLivro(LivroModel livro) {
-        long emprestimosAtivosLivro = emprestimoRepository.contarAtivosPorLivroId(livro.getId());
-        long disponiveis = livro.getQuantidadeTotal() - emprestimosAtivosLivro;
-        if (disponiveis <= NENHUM_EXEMPLAR_DISPONIVEL) {
+        if (livro.getQuantidadeDisponivel() <= 0) {
             throw new IllegalStateException("Não há exemplares disponíveis para o livro ID " + livro.getId() + ".");
         }
     }
 
     private void validarLeitorSemAtraso(LeitorModel leitor, LocalDate hoje) {
-        boolean possuiAtraso = emprestimoRepository.findAll().stream()
-                .anyMatch(emprestimo -> leitor.getId().equals(emprestimo.getLeitorId())
-                        && estaAtrasado(emprestimo, hoje));
+        boolean possuiAtraso = emprestimoRepository.existsByLeitorIdAndStatusAndDataPrevistaDevolucaoBefore(
+                leitor.getId(), StatusEmprestimo.ATIVO, hoje);
         if (possuiAtraso) {
             throw new IllegalStateException("Leitor possui empréstimo em atraso e não pode realizar novos empréstimos.");
         }
     }
 
     private void validarLimiteEmprestimosLeitor(LeitorModel leitor, PoliticaLeitorStrategy politica) {
-        long ativosLeitor = emprestimoRepository.contarAtivosPorLeitorId(leitor.getId());
+        long ativosLeitor = emprestimoRepository.countByLeitorIdAndStatus(leitor.getId(), StatusEmprestimo.ATIVO);
         if (ativosLeitor >= politica.limiteEmprestimosAtivos()) {
             throw new IllegalStateException(
                     "Leitor do tipo " + leitor.getTipo() + " atingiu o limite de " + politica.limiteEmprestimosAtivos() + " empréstimos ativos."
@@ -136,16 +125,13 @@ public class EmprestimoService {
             LivroModel livro,
             LocalDate hoje,
             PoliticaLeitorStrategy politica) {
-        EmprestimoModel novoEmprestimo = new EmprestimoModel(
-                null,
-                leitor.getId(),
-                livro.getId(),
-                hoje,
-                hoje.plusDays(politica.prazoEmDias()),
-                null,
-                BigDecimal.ZERO,
-                StatusEmprestimo.ATIVO
-        );
+        EmprestimoModel novoEmprestimo = new EmprestimoModel();
+        novoEmprestimo.setLeitor(leitor);
+        novoEmprestimo.setLivro(livro);
+        novoEmprestimo.setDataEmprestimo(hoje);
+        novoEmprestimo.setDataPrevistaDevolucao(hoje.plusDays(politica.prazoEmDias()));
+        novoEmprestimo.setValorMulta(BigDecimal.ZERO);
+        novoEmprestimo.setStatus(StatusEmprestimo.ATIVO);
         return emprestimoRepository.save(novoEmprestimo);
     }
 
@@ -164,26 +150,12 @@ public class EmprestimoService {
         return politica.valorMultaDiaria().multiply(BigDecimal.valueOf(diasAtraso));
     }
 
-    private EmprestimoModel finalizarDevolucao(EmprestimoModel emprestimo, LocalDate dataDevolucao, BigDecimal multa) {
-        emprestimo.setDataDevolucao(dataDevolucao);
-        emprestimo.setValorMulta(multa);
-        emprestimo.setStatus(StatusEmprestimo.DEVOLVIDO);
-        return emprestimoRepository.save(emprestimo);
-    }
-
-    private boolean estaAtrasado(EmprestimoModel emprestimo, LocalDate hoje) {
-        return StatusEmprestimo.ATIVO.equals(emprestimo.getStatus())
-                && emprestimo.getDataPrevistaDevolucao().isBefore(hoje);
-    }
-
     private EmprestimoResponse toResponse(EmprestimoModel emprestimo) {
-        LivroModel livro = buscarLivroOuFalhar(emprestimo.getLivroId());
-        LeitorModel leitor = buscarLeitorOuFalhar(emprestimo.getLeitorId());
-        return EmprestimoResponse.de(emprestimo, livro, leitor);
+        return EmprestimoResponse.de(emprestimo, emprestimo.getLivro(), emprestimo.getLeitor());
     }
 
     private EmprestimoModel buscarEmprestimoOuFalhar(Long id) {
-        return emprestimoRepository.findById(id)
+        return emprestimoRepository.findComDetalhesById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Empréstimo com ID " + id + " não encontrado."));
     }
 

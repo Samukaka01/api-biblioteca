@@ -1,22 +1,26 @@
 package com.biblioteca.api.repositorys.leitor;
 
 import com.biblioteca.api.models.leitor.LeitorModel;
-import java.util.List;
-import java.util.Optional;
+import com.biblioteca.api.models.leitor.TipoLeitor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface LeitorRepository {
-    List<LeitorModel> findAll();
+public interface LeitorRepository extends JpaRepository<LeitorModel, Long> {
 
-    Optional<LeitorModel> findById(Long id);
-
-    Optional<LeitorModel> findByNomeIgnoreCase(String nome);
-
-    Optional<LeitorModel> findByEmailIgnoreCase(String email);
-
-    boolean existsById(Long id);
     boolean existsByEmailIgnoreCase(String email);
+
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
 
-    LeitorModel save(LeitorModel leitorModel);
-    void  deleteById(Long id);
+    @Query("""
+            select l from LeitorModel l
+            where (:nome is null or lower(l.nome) like lower(concat('%', :nome, '%')))
+              and (:tipo is null or l.tipo = :tipo)
+            """)
+    Page<LeitorModel> buscarComFiltros(
+            @Param("nome") String nome,
+            @Param("tipo") TipoLeitor tipo,
+            Pageable pageable);
 }

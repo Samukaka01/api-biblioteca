@@ -2,18 +2,17 @@ package com.biblioteca.api.dto.requests;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-public record LivroRequest(
-        @NotBlank(message ="O título é obrigtório")
-        @Size(max =150, message = "O título deve ter no máximo 150 caracteres")
-        String titulo,
+import java.util.Set;
 
-        @NotBlank(message = "O autor é obrigatório")
-        @Size(max = 100, message = "O autor deve ter no máximo 100 caracteres")
-        String autor,
+public record LivroRequest(
+        @NotBlank(message = "O título é obrigatório")
+        @Size(max = 200, message = "O título deve ter no máximo 200 caracteres")
+        String titulo,
 
         @NotBlank(message = "O ISBN é obrigatório")
         @Pattern(regexp = "^\\d{13}$", message = "O ISBN deve ter exatamente 13 dígitos numéricos")
@@ -25,6 +24,11 @@ public record LivroRequest(
 
         @NotNull(message = "A quantidade total é obrigatória")
         @Min(value = 1, message = "A quantidade total deve ser maior que zero")
-        Integer quantidadeTotal
+        Integer quantidadeTotal,
 
+        @NotNull(message = "A categoria é obrigatória")
+        Long categoriaId,
+
+        @NotEmpty(message = "O livro deve ter pelo menos um autor")
+        Set<@NotNull Long> autoresIds
 ) {}

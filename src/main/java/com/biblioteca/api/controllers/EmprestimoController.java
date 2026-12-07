@@ -4,6 +4,10 @@ import com.biblioteca.api.dto.requests.EmprestimoRequest;
 import com.biblioteca.api.dto.responses.EmprestimoResponse;
 import com.biblioteca.api.services.emprestimo.EmprestimoService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/emprestimos")
@@ -39,10 +42,11 @@ public class EmprestimoController {
     }
 
     @GetMapping
-    public ResponseEntity<List<EmprestimoResponse>> listar(
+    public PagedModel<EmprestimoResponse> listar(
             @RequestParam(required = false) Long leitorId,
-            @RequestParam(required = false) Boolean ativos) {
-        return ResponseEntity.ok(emprestimoService.listar(leitorId, ativos));
+            @RequestParam(required = false) Boolean ativos,
+            @PageableDefault(size = 10, sort = "dataEmprestimo", direction = Sort.Direction.DESC) Pageable pageable) {
+        return new PagedModel<>(emprestimoService.listar(leitorId, ativos, pageable));
     }
 
     @GetMapping("/{id}")
@@ -56,7 +60,8 @@ public class EmprestimoController {
     }
 
     @GetMapping("/atrasados")
-    public ResponseEntity<List<EmprestimoResponse>> listarAtrasados() {
-        return ResponseEntity.ok(emprestimoService.listarAtrasados());
+    public PagedModel<EmprestimoResponse> listarAtrasados(
+            @PageableDefault(size = 10, sort = "dataPrevistaDevolucao", direction = Sort.Direction.ASC) Pageable pageable) {
+        return new PagedModel<>(emprestimoService.listarAtrasados(pageable));
     }
 }

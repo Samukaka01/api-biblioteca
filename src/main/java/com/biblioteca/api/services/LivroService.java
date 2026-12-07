@@ -10,6 +10,10 @@ import com.biblioteca.api.repositorys.autor.AutorRepository;
 import com.biblioteca.api.repositorys.categoria.CategoriaRepository;
 import com.biblioteca.api.repositorys.emprestimo.EmprestimoRepository;
 import com.biblioteca.api.repositorys.livro.LivroRepository;
+import com.biblioteca.api.repositorys.livro.LivroSpecs;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,10 +41,19 @@ public class LivroService {
         this.emprestimoRepository = emprestimoRepository;
     }
 
-    public List<LivroResponse> listar(String autor, Boolean disponivel) {
-        return repository.findAll().stream()
-                .map(LivroResponse::de)
-                .toList();
+    public Page<LivroResponse> listar(
+            String titulo,
+            String autor,
+            Long categoriaId,
+            Boolean disponivel,
+            Pageable pageable) {
+        Specification<LivroModel> filtro = Specification.allOf(
+                LivroSpecs.tituloContem(titulo),
+                LivroSpecs.autorContem(autor),
+                LivroSpecs.categoriaIgual(categoriaId),
+                LivroSpecs.disponivel(disponivel)
+        );
+        return repository.findAll(filtro, pageable).map(LivroResponse::de);
     }
 
     public LivroResponse buscarPorId(Long id) {
